@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Batch 30 B</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000611">
-<style>html,body{margin:0;height:100%;background:#000611}iframe{border:0;width:100%;height:100%}
+<style>html,body{margin:0;height:100%;background:#000611}body{display:flex;flex-direction:column;height:100dvh}iframe{border:0;width:100%;flex:1;min-height:0}
+#app{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #d9b25f55;font:700 14px system-ui,sans-serif}#app a{flex:1;text-align:center;padding:10px;border-radius:12px;background:#d9b25f;color:#020816;text-decoration:none}#app button{border:0;background:none;color:#d9b25f;font-size:22px;padding:4px 8px}
 #scan{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:#000611;color:#fff;font-family:system-ui,sans-serif;text-align:center}
 #scan video{flex:1;min-height:0;width:100%;object-fit:cover}
 #scan p{margin:14px;font-weight:700}
@@ -9,7 +10,14 @@
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>(function(){
 const BASE="https://script.google.com/macros/s/AKfycbyWIChzp6WKGsrHTKEcCAOH1-LgH9gSgBv8lJ7ieSv0aVA6vV5KgCT8rpDYZjK490o77Q/exec",frame=document.getElementById("f");
-const params=new URLSearchParams(location.search);params.set("shell","1");frame.src=BASE+"?"+params;
+const params=new URLSearchParams(location.search);
+const code=params.get("code")||"";
+if(/^\d{6}$/.test(code)&&/Android/i.test(navigator.userAgent)){
+ const bar=document.createElement("div"),a=document.createElement("a"),x=document.createElement("button");
+ bar.id="app";a.textContent="عندك التطبيق؟ افتحو فيه";x.textContent="×";x.setAttribute("aria-label","إغلاق");x.onclick=()=>bar.remove();
+ a.href="intent://mutamanbatch30.github.io/batch30/?code="+code+"#Intent;scheme=https;package=ust.attendance;S.browser_fallback_url="+encodeURIComponent(location.href)+";end";
+ bar.append(a,x);frame.before(bar);
+}params.set("shell","1");frame.src=BASE+"?"+params;
 async function scan(done){
  if(document.getElementById("scan"))return;
  const o=document.createElement("div"),v=document.createElement("video"),p=document.createElement("p"),x=document.createElement("button");
