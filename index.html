@@ -1,15 +1,32 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Batch 30 B</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#000611">
-<style>html,body{margin:0;height:100%;background:#000611}iframe{border:0;width:100%;height:100%}</style></head><body>
-<iframe id="f" allow="camera; clipboard-write" title="UST Attendance"></iframe><script>document.getElementById("f").src="https://script.google.com/macros/s/AKfycbyWIChzp6WKGsrHTKEcCAOH1-LgH9gSgBv8lJ7ieSv0aVA6vV5KgCT8rpDYZjK490o77Q/exec"+location.search</script><button id="scan" style="position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;z-index:5;padding:14px 18px;border:0;border-radius:30px;background:#d9b25f;color:#020816;font:700 16px sans-serif">📷 مسح الرمز</button>
+<style>html,body{margin:0;height:100%;background:#000611}iframe{border:0;width:100%;height:100%}
+#scan{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;background:#000611;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+#scan video{flex:1;min-height:0;width:100%;object-fit:cover}
+#scan p{margin:14px;font-weight:700}
+#scan button{margin:0 16px calc(16px + env(safe-area-inset-bottom,0px));padding:14px;border:1px solid #d9b25f;border-radius:14px;background:transparent;color:#d9b25f;font:700 16px system-ui,sans-serif}</style></head><body>
+<iframe id="f" allow="camera; clipboard-write" title="UST Attendance"></iframe>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>(function(){
-const frame=document.getElementById("f"),base=frame.src.split("?")[0];
-document.getElementById("scan").onclick=async function(){
-const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:9;background:#000;text-align:center";
-const v=document.createElement("video"),x=document.createElement("button");v.playsInline=true;v.muted=true;v.style.cssText="width:100%;height:80%";x.textContent="إغلاق";x.style.cssText="padding:12px 30px;margin:12px;font:16px sans-serif";
-o.append(v,x);document.body.append(o);let st,t;const stop=()=>{clearInterval(t);st&&st.getTracks().forEach(k=>k.stop());o.remove()};x.onclick=stop;
-try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});if(!o.isConnected)return stop();v.srcObject=st;await v.play()}catch(e){stop();return alert("اسمح للمتصفح بالكاميرا وحاول تاني")}
-const c=document.createElement("canvas"),g=c.getContext("2d");
-t=setInterval(()=>{if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);const r=window.jsQR&&jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);const m=r&&r.data.match(/code=(\d{6})/);if(m){stop();frame.src=base+"?code="+m[1]}},250);
-};})();</script></body></html>
+const BASE="https://script.google.com/macros/s/AKfycbyWIChzp6WKGsrHTKEcCAOH1-LgH9gSgBv8lJ7ieSv0aVA6vV5KgCT8rpDYZjK490o77Q/exec",frame=document.getElementById("f");
+const params=new URLSearchParams(location.search);params.set("shell","1");frame.src=BASE+"?"+params;
+async function scan(done){
+ if(document.getElementById("scan"))return;
+ const o=document.createElement("div"),v=document.createElement("video"),p=document.createElement("p"),x=document.createElement("button");
+ o.id="scan";v.playsInline=true;v.muted=true;p.textContent="وجّه الكاميرا على رمز الحضور";x.textContent="إغلاق";
+ o.append(v,p,x);document.body.append(o);
+ let st,t;const stop=()=>{clearInterval(t);st&&st.getTracks().forEach(k=>k.stop());o.remove()};x.onclick=stop;
+ try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});if(!o.isConnected)return stop();v.srcObject=st;await v.play()}
+ catch(e){stop();return alert("اسمح للمتصفح بالكاميرا وحاول تاني")}
+ const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
+ t=setInterval(()=>{if(!v.videoWidth)return;c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);
+  const r=window.jsQR&&jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+  const m=r&&r.data.match(/code=(\d{6})/);if(m){stop();done(m[1])}},250);
+}
+// the scan button lives inside the site; it asks this page to open the camera
+addEventListener("message",e=>{
+ if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!e.data||e.data.ust!=="scan")return;
+ const from=e.source,origin=e.origin;from.postMessage({ust:"open"},origin);
+ scan(code=>from.postMessage({ust:"code",code},origin));
+});
+})();</script></body></html>
